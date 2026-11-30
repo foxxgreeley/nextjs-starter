@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
+import { type SubmitEvent, useState } from "react";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,10 +14,14 @@ import {
 import { Input } from "@/components/ui/input";
 
 const formSchema = z.object({
-  title: z.string().min(1, "Title is required"),
+  title: z.string().min(4, "Title is required"),
 });
 
+type FormSchemaValues = z.infer<typeof formSchema>;
+
 export default function FormExample() {
+  const [submittedValues, setSubmittedValues] =
+    useState<FormSchemaValues | null>(null);
   const form = useForm({
     defaultValues: {
       title: "",
@@ -25,21 +30,23 @@ export default function FormExample() {
       onSubmit: formSchema,
     },
     onSubmit: async ({ value }) => {
+      setSubmittedValues(value);
       console.log("Form submitted with values:", value);
     },
   });
 
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmittedValues(null);
+    await form.handleSubmit();
+  };
+
   return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit();
-      }}
-    >
+    <form className="space-y-3" onSubmit={handleSubmit}>
       <FieldGroup>
         <form.Field
           name="title"
+          // biome-ignore lint/correctness/noChildrenProp: <!-- This is a valid use case for the children prop -->
           children={(field) => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
@@ -56,7 +63,7 @@ export default function FormExample() {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                   aria-invalid={isInvalid}
-                  placeholder="Login button not working on mobile"
+                  placeholder="Enter a title for your bug report"
                   autoComplete="off"
                 />
                 <FieldDescription>
@@ -67,7 +74,13 @@ export default function FormExample() {
           }}
         />
       </FieldGroup>
-      <Button type="submit">Submit</Button>
+      <Button type="submit"> Submit</Button>
+      {submittedValues && (
+        <div className="mt-2 text-green-600">
+          Form submitted successfully with values:{" "}
+          {JSON.stringify(submittedValues)}
+        </div>
+      )}
     </form>
   );
 }
